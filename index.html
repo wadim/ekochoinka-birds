@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EkoChoinka bird map</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+html,body{margin:0;height:100%;font:16px/1.4 system-ui,sans-serif;background:#0f2a1c}
+#map{position:absolute;inset:0}
+#bar{position:absolute;z-index:1000;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));background:rgba(15,42,28,.92);color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#bar b{flex:1 1 auto}
+button{font:700 15px system-ui;background:#ff8a1f;color:#111;border:0;border-radius:10px;padding:10px 14px;min-height:44px}
+#st{font-size:13px;opacity:.85;width:100%}
+.bird{font:700 12px system-ui;color:#fff;text-align:center;text-shadow:0 0 3px #000,0 0 3px #000}
+.pt{width:26px;height:26px;border-radius:50%;border:2px solid #000;font:700 14px/22px system-ui;text-align:center}
+.me{width:16px;height:16px;border-radius:50%;background:#2e8bff;border:3px solid #fff;box-shadow:0 0 0 6px rgba(46,139,255,.3)}
+</style></head><body>
+<div id="map"></div>
+<div id="bar"><b>EkoChoinka: 7 birds</b><button id="go">Show me</button><button id="fit" style="background:#fff">Me ↔ map</button><span id="st">Tap “Show me” and allow location.</span></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>{
+const birds=[[51.342899,17.047917],[51.340672,17.049556],[51.337208,17.049944],[51.33672,17.049139],[51.336494,17.048556],[51.336094,17.049667],[51.335624,17.047556]];
+const path=[[51.335276,17.047861],[51.33625,17.048833],[51.340324,17.049194],[51.348747,17.049333]];
+const A=[51.335102,17.047667],B=[51.348782,17.049333];
+const FP={paddingTopLeft:[30,150],paddingBottomRight:[30,40]};
+const map=L.map('map',{zoomControl:false}).fitBounds(L.latLngBounds(path),FP);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Imagery © Esri'}).addTo(map);
+L.polyline(path,{color:'#ffd23f',weight:3,dashArray:'8 6'}).addTo(map);
+const svg='<svg width="34" height="28" viewBox="-4 -2 36 28"><ellipse cx="14" cy="14" rx="11" ry="9" fill="#ff8a1f" stroke="#fff" stroke-width="2"/><path d="M4 10 L-2 4 L8 8Z" fill="#ff8a1f" stroke="#fff" stroke-width="1.5"/><path d="M18 12 Q28 0 30 10 Q24 14 18 15Z" fill="#ffb04d" stroke="#fff" stroke-width="1.5"/><circle cx="9" cy="11" r="2" fill="#222"/><path d="M3 14 L-3 15 L3 17Z" fill="#ffd23f"/></svg>';
+birds.forEach((p,i)=>L.marker(p,{icon:L.divIcon({className:'',html:'<div class="bird">'+svg+'<br>'+(i+1)+'</div>',iconSize:[34,44],iconAnchor:[17,16]})}).addTo(map));
+const pt=(t,bg)=>L.divIcon({className:'',html:'<div class="pt" style="background:'+bg+'">'+t+'</div>',iconSize:[26,26],iconAnchor:[13,13]});
+L.marker(A,{icon:pt('A','#ffd23f')}).addTo(map);L.marker(B,{icon:pt('B','#fff')}).addTo(map);
+let me=null,ring=null,follow=true;
+const st=document.getElementById('st');
+function up(p){const ll=[p.coords.latitude,p.coords.longitude],a=p.coords.accuracy;
+if(!me){me=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[22,22],iconAnchor:[11,11]}),zIndexOffset:1000}).addTo(map);ring=L.circle(ll,{radius:a,color:'#2e8bff',weight:1,fillOpacity:.12}).addTo(map)}
+me.setLatLng(ll);ring.setLatLng(ll).setRadius(a);st.textContent='Live · ±'+Math.round(a)+' m';document.getElementById('go').style.display='none';
+if(follow){follow=false;map.fitBounds(L.latLngBounds(path.concat([ll])),FP)}}
+function err(e){st.textContent=e.code===1?'Location blocked. Allow location for this site (Safari: aA › Website Settings › Location).':'Waiting for GPS…'}
+document.getElementById('go').onclick=()=>{if(!navigator.geolocation){st.textContent='No location in this browser.';return}st.textContent='Asking for location…';navigator.geolocation.watchPosition(up,err,{enableHighAccuracy:true,maximumAge:3000,timeout:20000})};
+document.getElementById('fit').onclick=()=>{const pts=path.slice();if(me)pts.push(me.getLatLng());map.fitBounds(L.latLngBounds(pts),FP)};
+}</script>
+</body></html>
